@@ -17,6 +17,8 @@
         <result column="carline_code" property="carlineCode" />
         <result column="parameters" property="parameters" />
         <result column="images" property="images" />
+        <result column="video" property="video" />
+        <result column="video_cover" property="videoCover" />
         <result column="earnest_money" property="earnestMoney" />
         <result column="down_payment" property="downPayment" />
         <result column="enable" property="enable" />
@@ -32,7 +34,7 @@
 
     <!-- 通用查询结果列 -->
     <sql id="baseColumnList">
-        id, sale_code, model_name, carline_code, parameters, images, earnest_money, down_payment, enable, sort,
+        id, sale_code, model_name, carline_code, parameters, images, video, video_cover, earnest_money, down_payment, enable, sort,
         icon, marketing_copy, listing_status, effective_from, effective_to, available_regions, channels,
         description, create_time, create_by, modify_time, modify_by, row_version, row_valid
     </sql>
@@ -40,12 +42,12 @@
     <!-- 插入 -->
     <insert id="insertPo" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO vso_sale_model (
-            id, sale_code, model_name, carline_code, parameters, images, earnest_money, down_payment, enable, sort,
+            id, sale_code, model_name, carline_code, parameters, images, video, video_cover, earnest_money, down_payment, enable, sort,
             icon, marketing_copy, listing_status, effective_from, effective_to, available_regions, channels,
             description, create_time, create_by, modify_time, modify_by, row_version, row_valid
         )
         VALUES (
-            #{id}, #{saleModelCode}, #{modelName}, #{carlineCode}, #{parameters}, #{images}, #{earnestMoney}, #{downPayment}, #{enable}, #{sort},
+            #{id}, #{saleModelCode}, #{modelName}, #{carlineCode}, #{parameters}, #{images}, #{video}, #{videoCover}, #{earnestMoney}, #{downPayment}, #{enable}, #{sort},
             #{icon}, #{marketingCopy}, #{listingStatus}, #{effectiveFrom}, #{effectiveTo}, #{availableRegions}, #{channels},
             #{description}, now(), #{createBy}, now(), #{modifyBy}, 1, 1
         )
@@ -54,14 +56,14 @@
     <!-- 批量插入 -->
     <insert id="batchInsertPo" useGeneratedKeys="true" keyProperty="id" parameterType="java.util.List">
         INSERT INTO vso_sale_model (
-            id, sale_code, model_name, carline_code, parameters, images, earnest_money, down_payment, enable, sort,
+            id, sale_code, model_name, carline_code, parameters, images, video, video_cover, earnest_money, down_payment, enable, sort,
             icon, marketing_copy, listing_status, effective_from, effective_to, available_regions, channels,
             description, create_time, create_by, modify_time, modify_by, row_version, row_valid
         )
         VALUES
         <foreach collection="list" item="item" index="index" separator=",">
         (
-            #{item.id}, #{item.saleModelCode}, #{item.modelName}, #{item.carlineCode}, #{item.parameters}, #{item.images}, #{item.earnestMoney}, #{item.downPayment}, #{item.enable}, #{item.sort},
+            #{item.id}, #{item.saleModelCode}, #{item.modelName}, #{item.carlineCode}, #{item.parameters}, #{item.images}, #{item.video}, #{item.videoCover}, #{item.earnestMoney}, #{item.downPayment}, #{item.enable}, #{item.sort},
             #{item.icon}, #{item.marketingCopy}, #{item.listingStatus}, #{item.effectiveFrom}, #{item.effectiveTo}, #{item.availableRegions}, #{item.channels},
             #{item.description}, now(), #{item.createBy}, now(), #{item.modifyBy}, 1, 1
         )
@@ -86,6 +88,9 @@
         <if test="images != null and images != ''">
             t.images = #{images},
         </if>
+        <!-- OTD-VSO-DSN-CR-018：video/video_cover 无条件写入，清空（NULL）必须能落库，否则切换媒体类型后仍违反 INV-068 -->
+        t.video = #{video},
+        t.video_cover = #{videoCover},
         <if test="earnestMoney != null">
             t.earnest_money = #{earnestMoney},
         </if>
@@ -184,6 +189,12 @@
         </if>
         <if test="images != null and images != ''">
             AND t.images = #{images}
+        </if>
+        <if test="video != null and video != ''">
+            AND t.video = #{video}
+        </if>
+        <if test="videoCover != null and videoCover != ''">
+            AND t.video_cover = #{videoCover}
         </if>
         <if test="earnestMoney != null">
             AND t.earnest_money = #{earnestMoney}

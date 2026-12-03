@@ -26,6 +26,14 @@ public class SaleModelResult {
     private String modelName;
     private String parameters;
     private List<String> images;
+    /**
+     * 车型展示视频公开访问 URL（OTD-VSO-DSN-CR-018）
+     */
+    private String video;
+    /**
+     * 车型展示视频封面公开访问 URL
+     */
+    private String videoCover;
     private Boolean earnestMoney;
     private Boolean downPayment;
     private Boolean enable;

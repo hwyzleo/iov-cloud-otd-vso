@@ -59,6 +59,18 @@ public class SaleModelPo extends BasePo {
     private String images;
 
     /**
+     * 车型展示视频公开访问 URL（OTD-VSO-DSN-CR-018，与 images 互斥，INV-068）
+     */
+    @TableField("video")
+    private String video;
+
+    /**
+     * 车型展示视频封面公开访问 URL（video 非空时必填）
+     */
+    @TableField("video_cover")
+    private String videoCover;
+
+    /**
      * 是否允许意向金
      */
     @TableField("earnest_money")

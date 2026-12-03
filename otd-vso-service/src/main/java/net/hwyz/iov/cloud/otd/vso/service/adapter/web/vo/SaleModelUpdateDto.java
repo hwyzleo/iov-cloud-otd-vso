@@ -1,6 +1,7 @@
 package net.hwyz.iov.cloud.otd.vso.service.adapter.web.vo;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -31,6 +32,21 @@ public class SaleModelUpdateDto {
     private String icon;
 
     private List<String> images;
+
+    /**
+     * 车型展示视频公开访问 URL（OTD-VSO-DSN-CR-018，与 images 互斥）
+     * <p>
+     * 传 null 表示不修改既有值；传空字符串表示清空。
+     */
+    @Size(max = 1024, message = "车型展示视频地址长度不能超过 1024 字符")
+    private String video;
+
+    /**
+     * 车型展示视频封面公开访问 URL（video 非空时必填）
+     */
+    @Size(max = 1024, message = "车型展示视频封面地址长度不能超过 1024 字符")
+    @JsonProperty("video_cover")
+    private String videoCover;
 
     /**
      * 卖点文案

@@ -36,6 +36,16 @@ public class SelectedSaleModelResult {
     private List<String> images;
 
     /**
+     * 车型展示视频公开访问 URL（OTD-VSO-DSN-CR-018，与图片集互斥）
+     */
+    private String video;
+
+    /**
+     * 车型展示视频封面公开访问 URL
+     */
+    private String videoCover;
+
+    /**
      * 是否允许意向金
      */
     private Boolean earnestMoney;

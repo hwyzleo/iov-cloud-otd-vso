@@ -25,6 +25,17 @@ public class SaleModelVo {
 
     private List<String> images;
 
+    /**
+     * 车型展示视频公开访问 URL（OTD-VSO-DSN-CR-018）
+     */
+    private String video;
+
+    /**
+     * 车型展示视频封面公开访问 URL
+     */
+    @JsonProperty("video_cover")
+    private String videoCover;
+
     private Boolean earnestMoney;
 
     private Boolean downPayment;

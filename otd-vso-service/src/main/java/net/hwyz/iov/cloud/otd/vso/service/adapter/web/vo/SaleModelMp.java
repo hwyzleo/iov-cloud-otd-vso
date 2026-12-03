@@ -1,5 +1,6 @@
 package net.hwyz.iov.cloud.otd.vso.service.adapter.web.vo;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -53,6 +54,17 @@ public class SaleModelMp {
      * 销售车型图片集
      */
     private List<String> images;
+
+    /**
+     * 车型展示视频公开访问 URL（OTD-VSO-DSN-CR-018，与图片集互斥，无视频时返回 null）
+     */
+    private String video;
+
+    /**
+     * 车型展示视频封面公开访问 URL（App 用作视频底图，无视频时返回 null）
+     */
+    @JsonProperty("video_cover")
+    private String videoCover;
 
     /**
      * 卖点文案

@@ -133,6 +133,11 @@ class SaleModelAppServiceCreateTest {
 
             when(saleModelRepository.existsBySaleModelCodeExcludeId(SALE_MODEL_CODE, 1L))
                 .thenReturn(false);
+            when(saleModelRepository.findById(1L))
+                .thenReturn(Optional.of(SaleModelPo.builder()
+                    .id(1L)
+                    .saleModelCode(SALE_MODEL_CODE)
+                    .build()));
             when(saleModelRepository.update(any(SaleModelPo.class)))
                 .thenReturn(1);
 

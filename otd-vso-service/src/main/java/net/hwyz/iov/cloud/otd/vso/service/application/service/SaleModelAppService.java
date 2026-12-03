@@ -48,6 +48,7 @@ import net.hwyz.iov.cloud.otd.vso.service.application.dto.result.SaleModelPriceR
 import net.hwyz.iov.cloud.otd.vso.service.application.dto.result.SaleModelResult;
 import net.hwyz.iov.cloud.otd.vso.service.application.dto.result.SelectedSaleModelResult;
 import net.hwyz.iov.cloud.otd.vso.service.common.exception.ConfigurationNotMatchedException;
+import net.hwyz.iov.cloud.otd.vso.service.common.exception.SaleModelMediaConflictException;
 import net.hwyz.iov.cloud.otd.vso.service.common.exception.SaleModelNotExistException;
 import net.hwyz.iov.cloud.otd.vso.service.common.exception.SaleModelVariantLockedException;
 import net.hwyz.iov.cloud.otd.vso.service.domain.service.ConfiguratorService;
@@ -241,6 +242,10 @@ public class SaleModelAppService {
         }
         
         SaleModelPo entity = SaleModelPoAssembler.INSTANCE.toDo(dto);
+        // OTD-VSO-DSN-CR-018：空白视频/封面统一归一为 NULL，并执行 INV-068 互斥校验
+        entity.setVideo(blankToNull(dto.getVideo()));
+        entity.setVideoCover(blankToNull(dto.getVideoCover()));
+        validateMediaMutualExclusion(dto.getImages(), entity.getVideo(), entity.getVideoCover());
         entity.setCreateBy(userId);
         entity.setModifyBy(userId);
         // 设置默认值
@@ -276,12 +281,12 @@ public class SaleModelAppService {
         if (!checkSaleModelCodeUnique(dto.getId(), dto.getSaleModelCode())) {
             throw new IllegalArgumentException("销售代码已存在：" + dto.getSaleModelCode());
         }
-        
+
+        SaleModelPo existingModel = saleModelRepository.findById(dto.getId())
+            .orElseThrow(() -> new SaleModelNotExistException("销售车型不存在"));
+
         // 校验 carlineCode 修改锁定：如果要修改 carlineCode，需要校验"无未完成订单 + 无活跃心愿单"
         if (dto.getCarlineCode() != null) {
-            SaleModelPo existingModel = saleModelRepository.findById(dto.getId())
-                .orElseThrow(() -> new SaleModelNotExistException("销售车型不存在"));
-            
             // 如果 carlineCode 发生了变化，需要校验锁定
             if (existingModel.getCarlineCode() != null && !existingModel.getCarlineCode().equals(dto.getCarlineCode())) {
                 // 校验是否有未完成订单
@@ -301,10 +306,63 @@ public class SaleModelAppService {
                 }
             }
         }
-        
+
         SaleModelPo entity = SaleModelPoAssembler.INSTANCE.toUpdateDo(dto);
+        // OTD-VSO-DSN-CR-018：未传（null）表示保持既有值，空串表示清空；归一后按“合并后的有效状态”执行 INV-068
+        entity.setVideo(dto.getVideo() == null ? existingModel.getVideo() : blankToNull(dto.getVideo()));
+        entity.setVideoCover(dto.getVideoCover() == null ? existingModel.getVideoCover() : blankToNull(dto.getVideoCover()));
+        validateMediaMutualExclusion(
+                dto.getImages() != null ? dto.getImages() : parseImageList(existingModel.getImages()),
+                entity.getVideo(), entity.getVideoCover());
         entity.setModifyBy(userId);
         saleModelRepository.update(entity);
+    }
+
+    /**
+     * 展示媒体互斥校验（OTD-VSO-DSN-CR-018，INV-068）
+     * <p>
+     * 校验对象是“保存后的有效状态”，失败统一抛 {@code 201001 参数校验失败}，
+     * 不新增数字错误码；不写死数据库约束。
+     *
+     * @param images     有效图片集
+     * @param video      归一后的视频地址
+     * @param videoCover 归一后的视频封面地址
+     */
+    private void validateMediaMutualExclusion(List<String> images, String video, String videoCover) {
+        boolean hasImages = images != null && images.stream().anyMatch(StrUtil::isNotBlank);
+        boolean hasVideo = StrUtil.isNotBlank(video);
+        boolean hasVideoCover = StrUtil.isNotBlank(videoCover);
+        if (hasImages && hasVideo) {
+            throw new SaleModelMediaConflictException("车型图片与展示视频不可同时非空，请二选一后保存");
+        }
+        if (hasVideo && !hasVideoCover) {
+            throw new SaleModelMediaConflictException("车型展示视频必须同时提供封面");
+        }
+        if (!hasVideo && hasVideoCover) {
+            throw new SaleModelMediaConflictException("展示视频封面必须伴随视频，请先上传视频或清空封面");
+        }
+    }
+
+    /**
+     * 空白字符串归一为 {@code null}，避免空串写入与“已配置视频”混淆
+     */
+    private String blankToNull(String value) {
+        return StrUtil.isBlank(value) ? null : value.trim();
+    }
+
+    /**
+     * 解析库中 JSON 数组形式的图片集；脏数据或空值按空集处理（不阻断媒体互斥判定）
+     */
+    private List<String> parseImageList(String json) {
+        if (StrUtil.isBlank(json)) {
+            return List.of();
+        }
+        try {
+            return cn.hutool.json.JSONUtil.toList(json, String.class);
+        } catch (RuntimeException exception) {
+            log.warn("销售车型图片集解析失败，按空集参与互斥校验 images[{}]", json);
+            return List.of();
+        }
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -1091,6 +1149,8 @@ public class SaleModelAppService {
         return SelectedSaleModelResult.builder()
                 .saleModelCode(saleModelCode)
                 .modelName(modelName)
+                .video(model.getVideo())
+                .videoCover(model.getVideoCover())
                 .earnestMoney(model.getEarnestMoney())
                 .earnestMoneyPrice(priceResult.getEarnestMoneyPrice()) // 从 Variant 销售策略获取
                 .downPayment(model.getDownPayment())
