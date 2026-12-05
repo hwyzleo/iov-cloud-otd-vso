@@ -7,6 +7,7 @@ import net.hwyz.iov.cloud.otd.vso.service.adapter.web.controller.mobile.MobileVs
 import net.hwyz.iov.cloud.otd.vso.service.adapter.web.controller.mpt.MptPurchaseAgreementController;
 import net.hwyz.iov.cloud.otd.vso.service.adapter.web.controller.open.OpenVsoCallbackController;
 import net.hwyz.iov.cloud.otd.vso.service.adapter.web.vo.EarnestMoneyOrderRequestVo;
+import net.hwyz.iov.cloud.otd.vso.service.adapter.web.vo.MyVehicleVo;
 import net.hwyz.iov.cloud.otd.vso.service.adapter.web.vo.request.SavePurchaseAgreementRequest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,7 +21,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -116,6 +120,40 @@ class MobileControllerContractTest {
         Field versionNo = SavePurchaseAgreementRequest.class.getDeclaredField("versionNo");
         assertNotNull(versionNo.getAnnotation(jakarta.validation.constraints.Min.class),
                 "协议版本号必须校验 >= 1");
+    }
+
+    @Test
+    @DisplayName("我的车辆列表路由与前缀契约（CR-019）")
+    void 我的车辆列表路由与前缀契约() {
+        List<String> mobileGet = collectMappings(MobileVsoController.class, GetMapping.class);
+        assertTrue(mobileGet.contains("/myVehicleList"), "我的车辆列表路由应存在");
+
+        RequestMapping classMapping = MobileVsoController.class.getAnnotation(RequestMapping.class);
+        assertNotNull(classMapping, "MobileVsoController 必须声明类级 @RequestMapping");
+        assertArrayEquals(new String[]{"/api/mobile/vso/v1"}, classMapping.value(),
+                "类级前缀必须为 /api/mobile/vso/v1");
+    }
+
+    @Test
+    @DisplayName("我的车辆 VO 车体图定位字段契约（CR-019）")
+    void 我的车辆VO车体图定位字段契约() throws Exception {
+        assertEquals(String.class, MyVehicleVo.class.getDeclaredField("configurationCode").getType(),
+                "必须透出 configurationCode");
+        assertEquals(String.class, MyVehicleVo.class.getDeclaredField("modelCode").getType(),
+                "必须透出 modelCode");
+        assertEquals(String.class, MyVehicleVo.class.getDeclaredField("variantCode").getType(),
+                "必须透出 variantCode");
+        assertEquals(List.class, MyVehicleVo.class.getDeclaredField("optionCodes").getType(),
+                "必须透出 optionCodes");
+        assertEquals(String.class, MyVehicleVo.class.getDeclaredField("bodyColorOptionCode").getType(),
+                "必须透出 bodyColorOptionCode");
+
+        assertThrows(NoSuchFieldException.class,
+                () -> MyVehicleVo.class.getDeclaredField("optionDetails"),
+                "不得透出 optionDetails（选装明细仅用于派生）");
+        assertThrows(NoSuchFieldException.class,
+                () -> MyVehicleVo.class.getDeclaredField("optionBreakdown"),
+                "不得透出 optionBreakdown（选装明细仅用于派生）");
     }
 
     private <A extends java.lang.annotation.Annotation> List<String> collectMappings(
